@@ -28,10 +28,12 @@ export const getArticleById = async (req, res) => {
 
 export const interactWithArticle = async (req, res) => {
     const articleId = Number(req.params.id)
-    const { userId, type } = req.body
+    // Always the logged-in user; any userId in the body is ignored.
+    const { userId } = req.user
+    const { type } = req.body ?? {}
 
-    if (!userId || !type) {
-        return res.status(400).json({ error: "userId and type are required" })
+    if (!type) {
+        return res.status(400).json({ error: "type is required" })
     }
     if (!VALID_TYPES.includes(type)) {
         return res.status(400).json({ error: "type must be valid" })
@@ -56,7 +58,12 @@ export const queueSummarize = async (req, res) => {
     if (article.summary) return res.status(200).json({ message: "Article already summarized", data: article });
     
     // Add to BullMQ queue for processing
-    await summaryQueue.add('summarize-article', { articleId: article.id });
+    // One job per article: repeat clicks while it's pending don't queue (and pay for) duplicates.
+    await summaryQueue.add('summarize-article', { articleId: article.id }, {
+        jobId: `summary-${article.id}`,
+        removeOnComplete: true,
+        removeOnFail: true
+    });
     
     res.status(202).json({ message: "Summarization queued successfully" });
 }

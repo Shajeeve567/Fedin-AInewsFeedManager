@@ -14,8 +14,10 @@ export async function fetchSource(source) {
           await saveManyNormalized(temp, source.id);
         }
         if (source.type === "API") {
-          const adapter = adapters[source.config.apiName]
-          if (!adapter) throw new Error(`Unknown API adapter: ${source.config.apiName}`)
+          const apiName = source.config?.apiName
+          // Own keys only, so names like "constructor" can't select a built-in.
+          const adapter = apiName && apiName !== "rss" && Object.hasOwn(adapters, apiName) ? adapters[apiName] : null
+          if (!adapter) throw new Error(`Unknown API adapter: ${apiName}`)
           const rawArticles = await adapter(source);
           await saveManyNormalized(rawArticles, source.id)
         }

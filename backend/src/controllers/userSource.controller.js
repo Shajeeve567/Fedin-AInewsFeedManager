@@ -1,6 +1,7 @@
 import * as userSourceRepo from "../repositories/userSource.repository.js"
 import * as sourceRepo from "../repositories/source.repository.js"
 import { fetchSource } from "../services/fetcher.js"
+import { assertPublicUrl } from "../utils/safe-fetch.js"
 
 export const getUserSources = async (req, res) => {
   const { userId } = req.params
@@ -40,6 +41,8 @@ export const createAndAssignSource = async (req, res) => {
   if (type !== "RSS" && type !== "API") {
     return res.status(400).json({ error: "type must be RSS or API" })
   }
+  // Rejects non-http(s) and private/internal addresses with a 400.
+  await assertPublicUrl(url)
 
   let source = await sourceRepo.findByUrl(url);
 

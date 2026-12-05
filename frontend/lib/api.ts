@@ -38,7 +38,9 @@ async function apiFetch<T>(
   const res = await fetch(`${API_URL}${path}`, { ...options, headers });
 
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
+    // 401 = not logged in or token expired. A 403 means "logged in but not
+    // allowed", which shouldn't sign the user out.
+    if (res.status === 401) {
       if (typeof window !== "undefined") {
         clearToken();
         window.location.href = "/login";
@@ -168,10 +170,10 @@ export function removeUserSource(userId: string, sourceId: number) {
   return apiFetch<{ message: string }>(`/users/${userId}/sources/${sourceId}`, { method: "DELETE" });
 }
 
-export function register(email: string, password: string, role = "USER") {
+export function register(email: string, password: string) {
   return apiFetch<{ message: string }>("/auth/register", {
     method: "POST",
-    body: JSON.stringify({ email, password, role }),
+    body: JSON.stringify({ email, password }),
   });
 }
 

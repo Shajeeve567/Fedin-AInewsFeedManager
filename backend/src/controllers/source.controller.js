@@ -1,5 +1,6 @@
 import * as sourceRepo from "../repositories/source.repository.js"
 import { fetchSource } from "../services/fetcher.js"
+import { assertPublicUrl } from "../utils/safe-fetch.js"
 
 export const getAllSources = async (req, res) => {
     const sources = await sourceRepo.findAll()
@@ -21,6 +22,7 @@ export const addNewSource = async (req, res) => {
     if (type !== "RSS" && type !== "API") {
         return res.status(400).json({ error: "type must be RSS or API" })
     }
+    await assertPublicUrl(url)
 
     const source = await sourceRepo.create({ name, url, type, config: config || {} })
     fetchSource(source).catch(err =>
@@ -35,6 +37,7 @@ export const editSource = async (req, res) => {
 
     const existing = await sourceRepo.findById(id)
     if (!existing) return res.status(404).json({ error: "Source not found" })
+    if (url !== undefined) await assertPublicUrl(url)
 
     const source = await sourceRepo.update(id, { name, url, type, config })
     res.status(200).json({ data: source })

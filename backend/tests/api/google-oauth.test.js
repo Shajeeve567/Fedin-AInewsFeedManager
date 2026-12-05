@@ -22,6 +22,9 @@ vi.mock('passport', () => ({
   }
 }));
 
+// Avoid downloading the embedding model when the app loads
+vi.mock('../../src/services/strategies/embeddingBased/config.js', () => ({ extractor: vi.fn() }));
+
 describe('Google OAuth API Endpoints', () => {
   beforeEach(() => {
     process.env.JWT_SECRET = 'test_secret';

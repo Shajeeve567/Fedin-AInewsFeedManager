@@ -11,6 +11,11 @@ import passport from "./config/passport.js"
 
 const app = express();
 
+// On Vercel, requests arrive through one proxy hop. Trusting it makes req.ip
+// the real client address, which the rate limiters key on. Elsewhere it stays
+// off so clients can't spoof X-Forwarded-For.
+if (process.env.VERCEL) app.set("trust proxy", 1);
+
 app.use(express.json());
 app.use(passport.initialize());
 app.use(cors({ origin: process.env.FRONTEND_URL }));
@@ -22,8 +27,11 @@ app.use('/api/feed', feedRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/auth', authRoutes)
 app.use((err, req, res, next) => {
-    res.status(err.statusCode || 500).json({
-        error: err.message || "Internal server error"
+    const status = err.statusCode || err.status || 500
+    // Don't send internal error details (e.g. database errors) to clients.
+    if (status >= 500) console.error(err)
+    res.status(status).json({
+        error: status >= 500 ? "Internal server error" : (err.message || "Request failed")
     })
 })
 

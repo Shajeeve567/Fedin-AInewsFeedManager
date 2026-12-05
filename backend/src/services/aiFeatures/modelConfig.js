@@ -32,7 +32,7 @@ if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
   MODEL_POOL.push({
     id: 'google-flash',
     displayName: 'Google Gemini 1.5 Flash',
-    instance: google('gemini-3.5-flash'),
+    instance: google('gemini-2.5-flash'),
     maxTokensPerMin: 15000
   });
 }
